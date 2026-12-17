@@ -12,7 +12,7 @@ Goal: a local Node.js command-line expense tracker that imports bank CSVs, categ
 
 ## Decisions
 - Node 22, ES modules (`"type": "module"`), zero dependencies. Tests use built-in `node:test` and `node:assert/strict`; `npm test` = `node --test`.
-- Layout: `src/csv.js` (parse), `src/store.js` (load/save transactions), `src/rules.js` (categorise), `src/summary.js` (monthly totals and comparison), `src/report.js` (JSON and HTML output), `src/cli.js` (argument handling only), `src/server.js` (node:http JSON API + static files), `public/index.html` and `public/app.js` (plain HTML/JS page). Tests in `test/<module>.test.js`, fixtures in `test/fixtures/`.
+- Layout: `src/csv.js` (parse), `src/store.js` (load/save transactions), `src/rules.js` (categorise), `src/summary.js` (monthly totals and comparison), `src/report.js` (JSON and HTML output), `src/format.js` (`formatCents`, shared money formatting), `src/cli.js` (argument handling only), `src/server.js` (node:http JSON API + static files), `public/index.html` and `public/app.js` (plain HTML/JS page). Tests in `test/<module>.test.js`, fixtures in `test/fixtures/`.
 - Money is stored as integer cents (`amountCents`, hundredths of the currency unit) to avoid floating-point errors; formatted to 2 decimals only on output.
 - Transaction shape: `{ date: "YYYY-MM-DD", description: string, amountCents: number }`. Negative = money out, as banks export it.
 - Store: `data/transactions.json` (an array), path overridable with env `EXPENSES_DATA` so tests use a temp dir. `data/` is gitignored.
