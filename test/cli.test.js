@@ -154,12 +154,17 @@ test('export writes json and html', () => {
 
 test('export usage and errors', () => {
   const { dir, run } = setup();
-  for (const args of [[], ['2026-02'], ['2026-02', '--json'], ['2026-02', '--pdf', 'x'], ['2026-02', '--json', 'a', '--json', 'b']]) {
+  for (const args of [[], ['2026-02'], ['2026-02', '--json'], ['2026-02', '--pdf', 'x'], ['2026-02', '--json', 'a', '--json', 'b'], ['2026-02', '--json', '--html'], ['2026-02', '--json', '--html', 'x.html']]) {
     const r = run('export', ...args);
     assert.equal(r.status, 1);
     assert.ok(r.stderr.includes('Usage:'), r.stderr);
   }
-  let r = run('export', '2026-1', '--json', 'x');
+  const same = path.join(dir, 'same');
+  let r = run('export', '2026-02', '--json', same, '--html', path.join(dir, '.', 'same'));
+  assert.equal(r.status, 1);
+  assert.equal(r.stderr.trim(), 'Error: --json and --html must be different files');
+  assert.equal(fs.existsSync(same), false);
+  r = run('export', '2026-1', '--json', 'x');
   assert.equal(r.status, 1);
   assert.equal(r.stderr.trim(), 'Error: invalid month "2026-1", expected YYYY-MM');
   r = run('export', '2026-02', '--json', path.join(dir, 'missing', 's.json'));
