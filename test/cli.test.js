@@ -97,3 +97,37 @@ test('list with bad rules file', () => {
   assert.equal(r.status, 1);
   assert.ok(r.stderr.startsWith('Error: Cannot read '), r.stderr);
 });
+
+test('summary compares months', () => {
+  const { run } = setup();
+  run('import', 'test/fixtures/sample.csv');
+  assert.equal(run('summary', '2026-02').stdout, [
+    'Summary for 2026-02 compared with 2026-01',
+    'Category          2026-02     2026-01      Change',
+    'Eating out          -7.50        0.00       -7.50',
+    'Groceries          -52.10      -83.95      +31.85',
+    'Income            2500.00     2500.00        0.00',
+    'Subscriptions        0.00      -15.99      +15.99',
+    'Transport          -60.00        0.00      -60.00',
+    'Total             2380.40     2400.06      -19.66',
+    '',
+  ].join('\n'));
+});
+
+test('summary empty month', () => {
+  const r = setup().run('summary', '2026-05');
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout.trim(), 'No transactions for 2026-05 or 2026-04.');
+});
+
+test('summary without month prints usage', () => {
+  const r = setup().run('summary');
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /Usage:/);
+});
+
+test('summary invalid month', () => {
+  const r = setup().run('summary', '2026-1');
+  assert.equal(r.status, 1);
+  assert.equal(r.stderr.trim(), 'Error: invalid month "2026-1", expected YYYY-MM');
+});
