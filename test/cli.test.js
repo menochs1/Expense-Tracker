@@ -8,12 +8,14 @@ import { spawnSync } from 'node:child_process';
 const setup = () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'exp-'));
   const store = path.join(dir, 't.json');
+  const rules = path.join(dir, 'rules.json');
+  fs.copyFileSync('rules.json', rules);
   const run = (...args) =>
     spawnSync(process.execPath, ['src/cli.js', ...args], {
-      env: { ...process.env, EXPENSES_DATA: store },
+      env: { ...process.env, EXPENSES_DATA: store, EXPENSES_RULES: rules },
       encoding: 'utf8',
     });
-  return { dir, store, run };
+  return { dir, store, rules, run };
 };
 
 test('import then re-import', () => {
@@ -46,4 +48,52 @@ test('missing input file', () => {
   const r = run('import', path.join(dir, 'nope.csv'));
   assert.equal(r.status, 1);
   assert.ok(r.stderr.startsWith('Error: '));
+});
+
+test('list prints sorted categorised rows', () => {
+  const { run } = setup();
+  run('import', 'test/fixtures/sample.csv');
+  const r = run('list', '2026-01');
+  assert.equal(r.stdout, [
+    '2026-01-03      -45.20  Groceries      TESCO STORES 1234',
+    '2026-01-05     2500.00  Income         ACME CORP, PAYROLL',
+    '2026-01-12      -15.99  Subscriptions  NETFLIX.COM',
+    '2026-01-20      -38.75  Groceries      TESCO STORES 1234',
+    '',
+  ].join('\n'));
+});
+
+test('list with empty rules shows Uncategorised', () => {
+  const { run, rules } = setup();
+  run('import', 'test/fixtures/sample.csv');
+  fs.writeFileSync(rules, '[]');
+  const lines = run('list', '2026-01').stdout.trim().split('\n');
+  assert.equal(lines.length, 4);
+  for (const l of lines) assert.match(l, /Uncategorised/);
+});
+
+test('list empty month', () => {
+  const r = setup().run('list', '2026-03');
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout.trim(), 'No transactions for 2026-03.');
+});
+
+test('list without month prints usage', () => {
+  const r = setup().run('list');
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /Usage:/);
+});
+
+test('list invalid month', () => {
+  const r = setup().run('list', '2026-1');
+  assert.equal(r.status, 1);
+  assert.equal(r.stderr.trim(), 'Error: invalid month "2026-1", expected YYYY-MM');
+});
+
+test('list with bad rules file', () => {
+  const { run, rules } = setup();
+  fs.writeFileSync(rules, '{}');
+  const r = run('list', '2026-01');
+  assert.equal(r.status, 1);
+  assert.ok(r.stderr.startsWith('Error: Cannot read '), r.stderr);
 });

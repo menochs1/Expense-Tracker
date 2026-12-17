@@ -6,7 +6,10 @@ A local Node.js 22 expense tracker with no dependencies.
 
 ```
 node src/cli.js import test/fixtures/sample.csv
+node src/cli.js list 2026-01
 npm test
 ```
 
 CSV needs `date,description,amount` columns, dates `MM/DD/YYYY` or `YYYY-MM-DD`, and data is stored in `data/transactions.json` (override with `EXPENSES_DATA`).
+
+Categories come from `rules.json`, an ordered list of `{ "contains": "TEXT", "category": "Name" }`; matching is case-insensitive, first match wins, unmatched transactions are `Uncategorised`; override the path with `EXPENSES_RULES`.
