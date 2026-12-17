@@ -38,7 +38,9 @@ function renderSummary(s) {
   table.append(el('caption', `${s.month} compared with ${s.previousMonth}`));
   const head = el('tr');
   for (const h of ['Category', s.month, s.previousMonth, 'Change']) head.append(el('th', h, { scope: 'col' }));
-  table.append(el('thead')).firstChild.append(head);
+  const thead = el('thead');
+  thead.append(head);
+  table.append(thead);
   const body = el('tbody');
   const line = (name, a, b, c, parent) => {
     const tr = el('tr');
@@ -94,18 +96,32 @@ function renderRules() {
       const input = el('input', undefined, { type: 'text', 'aria-label': label });
       input.value = rule[key];
       input.addEventListener('input', () => { rule[key] = input.value; });
-      tr.append(el('td')).lastChild.append(input);
+      const td = el('td');
+      td.append(input);
+      tr.append(td);
     }
     const actions = el('td');
+    // fn returns the aria-label to focus after re-rendering, so keyboard users keep their place
     const btn = (text, label, fn) => {
       const b = el('button', text, { type: 'button', 'aria-label': label });
-      b.addEventListener('click', () => { fn(); renderRules(); });
+      b.addEventListener('click', () => {
+        const next = fn();
+        renderRules();
+        (document.querySelector(`[aria-label="${next}"]`) ?? $('add-rule')).focus();
+      });
       actions.append(b);
     };
-    const swap = (j) => { if (j >= 0 && j < rules.length) [rules[i], rules[j]] = [rules[j], rules[i]]; };
-    btn('Up', `Move rule ${n} up`, () => swap(i - 1));
-    btn('Down', `Move rule ${n} down`, () => swap(i + 1));
-    btn('Delete', `Delete rule ${n}`, () => rules.splice(i, 1));
+    const swap = (j, dir) => {
+      if (j < 0 || j >= rules.length) return `Move rule ${n} ${dir}`;
+      [rules[i], rules[j]] = [rules[j], rules[i]];
+      return `Move rule ${j + 1} ${dir}`;
+    };
+    btn('Up', `Move rule ${n} up`, () => swap(i - 1, 'up'));
+    btn('Down', `Move rule ${n} down`, () => swap(i + 1, 'down'));
+    btn('Delete', `Delete rule ${n}`, () => {
+      rules.splice(i, 1);
+      return `Delete rule ${Math.min(n, rules.length)}`;
+    });
     tr.append(actions);
     tbody.append(tr);
   });
