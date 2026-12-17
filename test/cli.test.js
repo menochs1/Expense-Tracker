@@ -131,3 +131,38 @@ test('summary invalid month', () => {
   assert.equal(r.status, 1);
   assert.equal(r.stderr.trim(), 'Error: invalid month "2026-1", expected YYYY-MM');
 });
+
+test('export writes json and html', () => {
+  const { dir, run } = setup();
+  run('import', 'test/fixtures/sample.csv');
+  const j = path.join(dir, 's.json'), h = path.join(dir, 's.html');
+  let r = run('export', '2026-02', '--json', j, '--html', h);
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, `Wrote ${j}\nWrote ${h}\n`);
+  const s = JSON.parse(fs.readFileSync(j, 'utf8'));
+  assert.equal(s.totalCents, 238040);
+  assert.equal(s.categories.length, 5);
+  assert.ok(fs.readFileSync(h, 'utf8').includes('<tfoot><tr><th scope="row">Total</th><td>2380.40</td>'));
+  const h2 = path.join(dir, 'only.html');
+  r = run('export', '2026-02', '--html', h2);
+  assert.equal(r.stdout, `Wrote ${h2}\n`);
+  assert.equal(fs.existsSync(path.join(dir, 'only.json')), false);
+  const e = path.join(dir, 'e.json');
+  assert.equal(run('export', '2026-05', '--json', e).status, 0);
+  assert.deepEqual(JSON.parse(fs.readFileSync(e, 'utf8')).categories, []);
+});
+
+test('export usage and errors', () => {
+  const { dir, run } = setup();
+  for (const args of [[], ['2026-02'], ['2026-02', '--json'], ['2026-02', '--pdf', 'x'], ['2026-02', '--json', 'a', '--json', 'b']]) {
+    const r = run('export', ...args);
+    assert.equal(r.status, 1);
+    assert.ok(r.stderr.includes('Usage:'), r.stderr);
+  }
+  let r = run('export', '2026-1', '--json', 'x');
+  assert.equal(r.status, 1);
+  assert.equal(r.stderr.trim(), 'Error: invalid month "2026-1", expected YYYY-MM');
+  r = run('export', '2026-02', '--json', path.join(dir, 'missing', 's.json'));
+  assert.equal(r.status, 1);
+  assert.ok(r.stderr.startsWith('Error: '), r.stderr);
+});
