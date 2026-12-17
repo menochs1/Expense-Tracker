@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 export function rulesPath() {
   return process.env.EXPENSES_RULES ?? 'rules.json';
@@ -26,6 +27,15 @@ export function loadRules() {
     if (err.code === 'ENOENT') return [];
     throw new Error(`Cannot read ${path}: ${err.message}`);
   }
+}
+
+export function saveRules(rules) {
+  validateRules(rules);
+  const path = rulesPath();
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path + '.tmp', JSON.stringify(rules, null, 2) + '\n');
+  renameSync(path + '.tmp', path);
+  return rules;
 }
 
 export function categorise(description, rules) {
