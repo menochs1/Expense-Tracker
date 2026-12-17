@@ -12,14 +12,14 @@ Goal: a local Node.js command-line expense tracker that imports bank CSVs, categ
 
 ## Decisions
 - Node 22, ES modules (`"type": "module"`), zero dependencies. Tests use built-in `node:test` and `node:assert/strict`; `npm test` = `node --test`.
-- Layout: `src/csv.js` (parse), `src/store.js` (load/save transactions), `src/rules.js` (categorise), `src/summary.js` (monthly totals and comparison), `src/report.js` (JSON and HTML output), `src/format.js` (`formatCents`, shared money formatting), `src/cli.js` (argument handling only), `src/server.js` (node:http JSON API + static files), `public/index.html` and `public/app.js` (plain HTML/JS page). Tests in `test/<module>.test.js`, fixtures in `test/fixtures/`.
+- Layout: `src/csv.js` (parse), `src/store.js` (load/save transactions), `src/rules.js` (categorise), `src/summary.js` (monthly totals and comparison), `src/report.js` (JSON and HTML output), `src/format.js` (`formatCents`, shared money formatting), `src/cli.js` (argument handling only), `src/server.js` (node:http JSON API + static files), `public/index.html`, `public/style.css` and `public/app.js` (plain HTML/CSS/JS page). Tests in `test/<module>.test.js`, fixtures in `test/fixtures/`.
 - Money is stored as integer cents (`amountCents`, hundredths of the currency unit) to avoid floating-point errors; formatted to 2 decimals only on output.
 - Transaction shape: `{ date: "YYYY-MM-DD", description: string, amountCents: number }`. Negative = money out, as banks export it.
 - Store: `data/transactions.json` (an array), path overridable with env `EXPENSES_DATA` so tests use a temp dir. `data/` is gitignored.
 - Rules: `rules.json` at the project root, edited by hand or through the web UI (no CLI rules commands), an ordered array `[{ "contains": "TESCO", "category": "Groceries" }]`; case-insensitive substring match, first match wins. Path overridable with env `EXPENSES_RULES`. Category is computed when summarising, not stored, so editing rules re-sorts old transactions.
 - CSV: first row is a header naming `date`, `description`, `amount` (any order, case-insensitive). Fields may be double-quoted with `""` escapes (descriptions contain commas). Dates `MM/DD/YYYY` (US) or `YYYY-MM-DD`. A bad row stops the import with the line number; nothing is saved.
 - Duplicate detection on import: a row whose date+description+amount already exists in the store is skipped; the CLI reports added/skipped counts.
-- Web UI: built-in `node:http`, no framework or dependencies; listens on 127.0.0.1 only (port from env `PORT`, default 3000). The page calls a small JSON API that reuses the same modules as the CLI; CSV import sends the file's text in the request body. The UI reads and writes `rules.json` whole, validating it before saving.
+- Web UI: built-in `node:http`, no framework or dependencies; listens on 127.0.0.1 only (port from env `PORT`, default 3000, `npm start`). It rejects requests whose `Host` or `Origin` is not its own address and writes that are not JSON or CSV, so other sites open in the browser cannot change data. The page calls a small JSON API that reuses the same modules as the CLI; CSV import sends the file's text in the request body. The UI reads and writes `rules.json` whole, validating it before saving.
 - HTML report: one self-contained file, inline CSS, no JavaScript; all text HTML-escaped.
 
 ## Phases
