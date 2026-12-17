@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { validateRules, loadRules, categorise } from '../src/rules.js';
+import { validateRules, loadRules, saveRules, categorise } from '../src/rules.js';
 
 function tmpRules(content) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'exp-'));
@@ -61,4 +61,14 @@ test('categorise', () => {
 test('project rules.json loads with 5 rules', () => {
   process.env.EXPENSES_RULES = path.join(import.meta.dirname, '..', 'rules.json');
   assert.equal(loadRules().length, 5);
+});
+
+test('saveRules round-trips, rejects invalid, leaves no tmp', () => {
+  const file = tmpRules();
+  const good = [{ contains: 'A', category: 'B' }];
+  assert.deepEqual(saveRules(good), good);
+  assert.deepEqual(loadRules(), good);
+  assert.throws(() => saveRules([1]), { message: 'rule 1: must be an object' });
+  assert.deepEqual(loadRules(), good);
+  assert.equal(fs.existsSync(file + '.tmp'), false);
 });
