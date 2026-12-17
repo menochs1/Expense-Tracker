@@ -46,7 +46,11 @@ test('static files', async () => {
   assert.equal(r.status, 200);
   assert.match(r.headers['content-type'], /^text\/html/);
   assert.equal(r.headers['content-security-policy'], "default-src 'self'");
-  assert.equal((await call('GET', '/app.js')).status, 200);
+  for (const id of ['id="month"', 'id="summary"', 'id="csv-file"', 'id="rules"', 'id="save-rules"', 'id="status"', 'src="/app.js"']) assert.ok(r.body.includes(id), id);
+  assert.ok(!/<script(?![^>]*\bsrc=)/.test(r.body));
+  const app = await call('GET', '/app.js');
+  assert.equal(app.status, 200);
+  assert.ok(!app.body.includes('innerHTML'));
   assert.equal((await call('GET', '/style.css')).status, 200);
   assert.equal((await call('GET', '/../package.json')).status, 404);
   assert.equal((await call('GET', '/src/server.js')).status, 404);

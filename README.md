@@ -19,3 +19,11 @@ npm test
 CSV needs `date,description,amount` columns, dates `MM/DD/YYYY` or `YYYY-MM-DD`, and data is stored in `data/transactions.json` (override with `EXPENSES_DATA`).
 
 Categories come from `rules.json`, an ordered list of `{ "contains": "TEXT", "category": "Name" }`; matching is case-insensitive, first match wins, unmatched transactions are `Uncategorised`; override the path with `EXPENSES_RULES`.
+
+## Web UI
+
+```
+npm start
+```
+
+Open http://127.0.0.1:3000 (set `PORT` to change it); start it from the project folder, as it uses `data/` and `rules.json` there; it only accepts requests from that address.
