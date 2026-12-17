@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { parseCsv } from './csv.js';
 import { addTransactions, loadTransactions } from './store.js';
 import { categorise, loadRules } from './rules.js';
-import { formatCents } from './format.js';
+import { formatCents, formatChange } from './format.js';
 import { assertMonth, monthlySummary } from './summary.js';
+import { toJson, toHtml } from './report.js';
 
-const USAGE = 'Usage: node src/cli.js import <file.csv>\n       node src/cli.js list <YYYY-MM>\n       node src/cli.js summary <YYYY-MM>';
+const USAGE = 'Usage: node src/cli.js import <file.csv>\n       node src/cli.js list <YYYY-MM>\n       node src/cli.js summary <YYYY-MM>\n       node src/cli.js export <YYYY-MM> [--json <file>] [--html <file>]';
 
-const change = (c) => (c > 0 ? '+' : '') + formatCents(c);
 
 const commands = {
   import(file) {
@@ -38,8 +38,25 @@ const commands = {
     const row = (label, a, b, c) => console.log([label.padEnd(w), a.padStart(10), b.padStart(10), c.padStart(10)].join('  '));
     console.log(`Summary for ${s.month} compared with ${s.previousMonth}`);
     row('Category', s.month, s.previousMonth, 'Change');
-    for (const r of s.categories) row(r.category, formatCents(r.totalCents), formatCents(r.previousCents), change(r.changeCents));
-    row('Total', formatCents(s.totalCents), formatCents(s.previousTotalCents), change(s.changeCents));
+    for (const r of s.categories) row(r.category, formatCents(r.totalCents), formatCents(r.previousCents), formatChange(r.changeCents));
+    row('Total', formatCents(s.totalCents), formatCents(s.previousTotalCents), formatChange(s.changeCents));
+  },
+  export(month, ...rest) {
+    if (!month) return false;
+    assertMonth(month);
+    const out = {};
+    for (let i = 0; i < rest.length; i += 2) {
+      const flag = rest[i];
+      if (!['--json', '--html'].includes(flag) || i + 1 >= rest.length || flag in out) return false;
+      out[flag] = rest[i + 1];
+    }
+    if (!rest.length) return false;
+    const s = monthlySummary(loadTransactions(), loadRules(), month);
+    for (const [flag, render] of [['--json', toJson], ['--html', toHtml]]) {
+      if (!(flag in out)) continue;
+      writeFileSync(out[flag], render(s));
+      console.log(`Wrote ${out[flag]}`);
+    }
   },
 };
 
