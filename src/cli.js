@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { parseCsv } from './csv.js';
 import { addTransactions, loadTransactions } from './store.js';
 import { categorise, loadRules } from './rules.js';
@@ -8,7 +9,6 @@ import { assertMonth, monthlySummary } from './summary.js';
 import { toJson, toHtml } from './report.js';
 
 const USAGE = 'Usage: node src/cli.js import <file.csv>\n       node src/cli.js list <YYYY-MM>\n       node src/cli.js summary <YYYY-MM>\n       node src/cli.js export <YYYY-MM> [--json <file>] [--html <file>]';
-
 
 const commands = {
   import(file) {
@@ -47,10 +47,11 @@ const commands = {
     const out = {};
     for (let i = 0; i < rest.length; i += 2) {
       const flag = rest[i];
-      if (!['--json', '--html'].includes(flag) || i + 1 >= rest.length || flag in out) return false;
+      if (!['--json', '--html'].includes(flag) || i + 1 >= rest.length || rest[i + 1].startsWith('--') || flag in out) return false;
       out[flag] = rest[i + 1];
     }
     if (!rest.length) return false;
+    if (out['--json'] && out['--html'] && resolve(out['--json']) === resolve(out['--html'])) throw new Error('--json and --html must be different files');
     const s = monthlySummary(loadTransactions(), loadRules(), month);
     for (const [flag, render] of [['--json', toJson], ['--html', toHtml]]) {
       if (!(flag in out)) continue;
