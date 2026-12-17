@@ -4,8 +4,11 @@ import { parseCsv } from './csv.js';
 import { addTransactions, loadTransactions } from './store.js';
 import { categorise, loadRules } from './rules.js';
 import { formatCents } from './format.js';
+import { assertMonth, monthlySummary } from './summary.js';
 
-const USAGE = 'Usage: node src/cli.js import <file.csv>\n       node src/cli.js list <YYYY-MM>';
+const USAGE = 'Usage: node src/cli.js import <file.csv>\n       node src/cli.js list <YYYY-MM>\n       node src/cli.js summary <YYYY-MM>';
+
+const change = (c) => (c > 0 ? '+' : '') + formatCents(c);
 
 const commands = {
   import(file) {
@@ -15,7 +18,7 @@ const commands = {
   },
   list(month) {
     if (!month) return false;
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error(`invalid month "${month}", expected YYYY-MM`);
+    assertMonth(month);
     const rules = loadRules();
     const rows = loadTransactions()
       .filter((t) => t.date.startsWith(`${month}-`))
@@ -25,6 +28,18 @@ const commands = {
     const width = Math.max(...cats.map((c) => c.length));
     rows.forEach((t, i) =>
       console.log([t.date, formatCents(t.amountCents).padStart(10), cats[i].padEnd(width), t.description].join('  ')));
+  },
+  summary(month) {
+    if (!month) return false;
+    assertMonth(month);
+    const s = monthlySummary(loadTransactions(), loadRules(), month);
+    if (s.categories.length === 0) return void console.log(`No transactions for ${s.month} or ${s.previousMonth}.`);
+    const w = Math.max('Category'.length, ...s.categories.map((r) => r.category.length));
+    const row = (label, a, b, c) => console.log([label.padEnd(w), a.padStart(10), b.padStart(10), c.padStart(10)].join('  '));
+    console.log(`Summary for ${s.month} compared with ${s.previousMonth}`);
+    row('Category', s.month, s.previousMonth, 'Change');
+    for (const r of s.categories) row(r.category, formatCents(r.totalCents), formatCents(r.previousCents), change(r.changeCents));
+    row('Total', formatCents(s.totalCents), formatCents(s.previousTotalCents), change(s.changeCents));
   },
 };
 
