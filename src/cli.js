@@ -3,12 +3,11 @@ import { readFileSync } from 'node:fs';
 import { parseCsv } from './csv.js';
 import { addTransactions, loadTransactions } from './store.js';
 import { categorise, loadRules } from './rules.js';
-import { formatCents } from './format.js';
+import { formatCents, formatChange } from './format.js';
 import { assertMonth, monthlySummary } from './summary.js';
 
 const USAGE = 'Usage: node src/cli.js import <file.csv>\n       node src/cli.js list <YYYY-MM>\n       node src/cli.js summary <YYYY-MM>';
 
-const change = (c) => (c > 0 ? '+' : '') + formatCents(c);
 
 const commands = {
   import(file) {
@@ -38,8 +37,8 @@ const commands = {
     const row = (label, a, b, c) => console.log([label.padEnd(w), a.padStart(10), b.padStart(10), c.padStart(10)].join('  '));
     console.log(`Summary for ${s.month} compared with ${s.previousMonth}`);
     row('Category', s.month, s.previousMonth, 'Change');
-    for (const r of s.categories) row(r.category, formatCents(r.totalCents), formatCents(r.previousCents), change(r.changeCents));
-    row('Total', formatCents(s.totalCents), formatCents(s.previousTotalCents), change(s.changeCents));
+    for (const r of s.categories) row(r.category, formatCents(r.totalCents), formatCents(r.previousCents), formatChange(r.changeCents));
+    row('Total', formatCents(s.totalCents), formatCents(s.previousTotalCents), formatChange(s.changeCents));
   },
 };
 
