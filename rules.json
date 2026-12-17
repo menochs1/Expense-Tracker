@@ -1,0 +1,7 @@
+[
+  { "contains": "TESCO", "category": "Groceries" },
+  { "contains": "PAYROLL", "category": "Income" },
+  { "contains": "NETFLIX", "category": "Subscriptions" },
+  { "contains": "SHELL", "category": "Transport" },
+  { "contains": "CAFE", "category": "Eating out" }
+]
